@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -25,6 +26,8 @@ namespace Kartamania
         static readonly float[] DifficultyStrength = { 0.88f, 1.16f, 1.33f };
         static readonly float[] DifficultyAiStrength = { 0.90f, 0.90f, 1.062f };
         static readonly float[] DifficultyAiAggression = { 0f, 0f, 1f };
+        static readonly string WindowTitle = "Kartamania v" +
+            (typeof(KartamaniaGame).Assembly.GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version ?? "0.0.0.0") + " BETA";
         static readonly Color[] KartColors =
         {
             new Color(220, 50, 50), new Color(60, 110, 230), new Color(60, 180, 80), new Color(240, 200, 40),
@@ -102,7 +105,7 @@ namespace Kartamania
             // La police vectorielle garde une texture d'atlas : on la réinitialise si le périphérique change.
             gfx.DeviceResetting += (s, e) => PixelFont.Reset();
             IsMouseVisible = false;
-            Window.Title = "Kartamania";
+            Window.Title = WindowTitle;
             Exiting += (s, e) => { StopRumble(); MusicPlayer.Stop(); Sfx.Stop(); cfg?.Save(); };
         }
 
@@ -1202,7 +1205,7 @@ namespace Kartamania
                 fps = (int)Math.Round(fpsFrames * 1000.0 / fpsWatch.ElapsedMilliseconds);
                 fpsFrames = 0;
                 fpsWatch.Restart();
-                Window.Title = "Kartamania - " + fps + " FPS";
+                Window.Title = WindowTitle + " - " + fps + " FPS";
             }
 
             if (state == State.Standings && championship != null)

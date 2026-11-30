@@ -867,11 +867,23 @@ namespace Kartamania
                     a.Pos -= n * push;
                     b.Pos += n * push;
 
-                    if (a.ShieldTimer > 0f || b.ShieldTimer > 0f) continue;
+                    bool shielded = a.ShieldTimer > 0f || b.ShieldTimer > 0f;
 
                     float rel = Vector2.Dot(a.Vel - b.Vel, n);
                     if (rel > 0f)
                     {
+                        if (shielded)
+                        {
+                            // Le bouclier ne laisse passer que la poussée par l'arrière ; le reste du choc est bloqué.
+                            Kart pusher = BehindOf(a, b, n);
+                            if (pusher != null)
+                            {
+                                Sfx.KartCollision(rel / BaseSpeed, a.IsPlayer || b.IsPlayer);
+                                PushFromBehind(pusher, pusher == a ? b : a, rel);
+                            }
+                            continue;
+                        }
+
                         Sfx.KartCollision(rel / BaseSpeed, a.IsPlayer || b.IsPlayer);
                         Vector2 imp = n * (rel * 0.6f);
                         a.Vel -= imp;
