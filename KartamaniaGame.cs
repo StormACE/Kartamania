@@ -67,6 +67,7 @@ namespace Kartamania
         int sel;
         bool inSettings;
         int settingsSel;
+        bool menuMusicStarted;   // la musique du menu ne démarre qu'une fois le menu affiché
         Race race;
         Championship championship;
         bool newRecord;
@@ -254,7 +255,6 @@ namespace Kartamania
                 botFaces[i] = FaceLoader.MakePlaceholder(GraphicsDevice, KartColors[(i + 1) % KartColors.Length]);
 
             MusicPlayer.Load();
-            MusicPlayer.PlayMenu();
             Sfx.Load();
 
             tracks = TrackLibrary.All().Select(d => new Track(d)).ToArray();
@@ -1266,6 +1266,13 @@ namespace Kartamania
 
         void DrawMenu()
         {
+            // Première image du menu : le contenu est entièrement chargé, on peut lancer la musique.
+            if (!menuMusicStarted)
+            {
+                menuMusicStarted = true;
+                MusicPlayer.PlayMenu();
+            }
+
             GraphicsDevice.Clear(new Color(22, 26, 46));
             int w = W, h = H;
             sb.Begin(samplerState: SamplerState.LinearClamp);
