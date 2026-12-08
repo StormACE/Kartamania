@@ -68,6 +68,10 @@ namespace Kartamania
         bool inSettings;
         int settingsSel;
         bool menuMusicStarted;   // la musique du menu ne démarre qu'une fois le menu affiché
+        bool menuReady;          // évite le flash d'affichage incomplet au lancement (surtout en plein écran)
+        float menuWarmup;
+        float menuVisibleTime;   // temps écoulé depuis que le menu est réellement affiché
+        int menuDrawFrames;      // nombre d'images complètes du menu effectivement dessinées
         Race race;
         Championship championship;
         bool newRecord;
@@ -382,6 +386,14 @@ namespace Kartamania
             anim += dt;
             kb = Keyboard.GetState();
             pad = GamePad.GetState(PlayerIndex.One);
+
+            if (!menuReady)
+            {
+                // Laisse le temps au plein écran / à la fenêtre de se stabiliser avant d'afficher le menu.
+                menuWarmup += dt;
+                float warmupNeeded = (cfg != null && (cfg.Fullscreen || cfg.DisplayMode == 1)) ? 1.2f : 0.35f;
+                if (menuWarmup >= warmupNeeded) menuReady = true;
+            }
 
             if (state == State.Racing) UpdateRumble(dt);
             else if (rumbleTimer > 0f) StopRumble();
@@ -1208,6 +1220,15 @@ namespace Kartamania
                 Window.Title = WindowTitle + " - " + fps + " FPS";
             }
 
+            // Au tout premier affichage (notamment en plein écran), on laisse la fenêtre se stabiliser
+            // pour éviter un flash partiel avant le menu complet.
+            if (!menuReady)
+            {
+                GraphicsDevice.Clear(new Color(22, 26, 46));
+                base.Draw(gameTime);
+                return;
+            }
+
             if (state == State.Standings && championship != null)
             {
                 DrawStandings();
@@ -1218,6 +1239,7 @@ namespace Kartamania
             }
             else if (state == State.Menu || race == null)
             {
+                menuVisibleTime += (float)gameTime.ElapsedGameTime.TotalSeconds;
                 DrawMenu();
             }
             else
@@ -1266,8 +1288,10 @@ namespace Kartamania
 
         void DrawMenu()
         {
-            // Première image du menu : le contenu est entièrement chargé, on peut lancer la musique.
-            if (!menuMusicStarted)
+            menuDrawFrames++;
+            // La musique démarre seulement après que le menu a été réellement affiché
+            // plusieurs frames et un court instant (sinon en plein écran elle part pendant l'écran noir).
+            if (!menuMusicStarted && menuDrawFrames >= 10 && menuVisibleTime >= 1.0f)
             {
                 menuMusicStarted = true;
                 MusicPlayer.PlayMenu();
